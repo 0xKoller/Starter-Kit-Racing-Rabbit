@@ -860,6 +860,17 @@
 
 	}
 
+	function getGameUrl( encoded, absolute = false ) {
+
+		const params = new URLSearchParams( { map: encoded } );
+		const vehicle = new URLSearchParams( window.location.search ).get( 'vehicle' );
+		if ( vehicle ) params.set( 'vehicle', vehicle );
+
+		const base = absolute ? window.location.href.replace( /editor\.html.*/, '' ) : '';
+		return base + 'index.html?' + params;
+
+	}
+
 	document.getElementById( 'btn-play' ).addEventListener( 'click', () => {
 
 		if ( grid.size === 0 ) {
@@ -870,7 +881,7 @@
 		}
 
 		const encoded = encodeCells( getCellsArray() );
-		window.open( 'index.html?map=' + encoded, '_blank' );
+		window.open( getGameUrl( encoded ), '_blank' );
 
 	} );
 
@@ -884,8 +895,7 @@
 		}
 
 		const encoded = encodeCells( getCellsArray() );
-		const base = window.location.href.replace( /editor\.html.*/, '' );
-		const url = base + 'index.html?map=' + encoded;
+		const url = getGameUrl( encoded, true );
 
 		navigator.clipboard.writeText( url ).then( () => {
 

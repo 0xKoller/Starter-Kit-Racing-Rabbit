@@ -109,13 +109,13 @@ const DECO_CELLS = [
 	[  2,  4, 'decoration-forest', 0 ],
 ];
 
-const NPC_TRUCKS = [
-	[ 'vehicle-truck-green',  -3.51, -0.01,  12.70,  98.0 ],
-	[ 'vehicle-truck-purple', -23.78, -0.14, -13.56,   0.0 ],
-	[ 'vehicle-truck-red',    -1.36, -0.15, -23.80, 155.9 ],
+const NPC_VEHICLE_SPAWNS = [
+	[ -3.51, -0.01,  12.70,  98.0 ],
+	[ -23.78, -0.14, -13.56,   0.0 ],
+	[ -1.36, -0.15, -23.80, 155.9 ],
 ];
 
-export function buildTrack( scene, models, customCells ) {
+export function buildTrack( scene, models, customCells, npcVehicles = [] ) {
 
 	const trackGroup = new THREE.Group();
 	trackGroup.position.y = -0.5;
@@ -308,9 +308,12 @@ export function buildTrack( scene, models, customCells ) {
 
 	} );
 
-	if ( ! customCells ) {
+	if ( ! customCells && npcVehicles.length > 0 ) {
 
-		for ( const [ key, x, y, z, rotDeg ] of NPC_TRUCKS ) {
+		for ( let i = 0; i < NPC_VEHICLE_SPAWNS.length; i ++ ) {
+
+			const key = npcVehicles[ i % npcVehicles.length ];
+			const [ x, y, z, rotDeg ] = NPC_VEHICLE_SPAWNS[ i ];
 
 			const src = models[ key ];
 			if ( ! src ) continue;

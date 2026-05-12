@@ -9,6 +9,7 @@ import { buildTrack, decodeCells, computeSpawnPosition, computeTrackBounds } fro
 import { buildWallColliders, createSphereBody } from './Physics.js';
 import { SmokeTrails } from './Particles.js';
 import { GameAudio } from './Audio.js';
+import { GAME_ASSETS, collectGameModelIds, getModelAsset, resolveVehicleAssetId } from './GameAssets.js';
 
 
 const renderer = new THREE.WebGLRenderer( { antialias: true, outputBufferType: THREE.HalfFloatType } );
@@ -50,39 +51,41 @@ window.addEventListener( 'resize', () => {
 } );
 
 const loader = new GLTFLoader();
-const modelNames = [
-	'vehicle-truck-yellow', 'vehicle-truck-green', 'vehicle-truck-purple', 'vehicle-truck-red',
-	'track-straight', 'track-corner', 'track-bump', 'track-finish',
-	'decoration-empty', 'decoration-forest', 'decoration-tents',
-];
 
 const models = {};
 
-async function loadModels() {
+async function loadModels( modelIds ) {
 
-	const promises = modelNames.map( ( name ) =>
+	const promises = modelIds.map( ( id ) =>
 		new Promise( ( resolve, reject ) => {
 
-			loader.load( `models/${ name }.glb`, ( gltf ) => {
+			const asset = getModelAsset( id );
+
+			loader.load( asset.path, ( gltf ) => {
 
 				gltf.scene.traverse( ( child ) => {
 
 					if ( child.isMesh ) {
 
-						child.material.side = THREE.FrontSide;
+						const materials = Array.isArray( child.material ) ? child.material : [ child.material ];
+
+						for ( const material of materials ) {
+
+							if ( material ) material.side = THREE.FrontSide;
+
+						}
 
 					}
 
 				} );
 
-				// Godot imports vehicle models at root_scale=0.5
-				if ( name.startsWith( 'vehicle-' ) ) {
+				if ( asset.scale ) {
 
-					gltf.scene.scale.setScalar( 0.5 );
+					gltf.scene.scale.setScalar( asset.scale );
 
 				}
 
-				models[ name ] = gltf.scene;
+				models[ id ] = gltf.scene;
 				resolve();
 
 			}, undefined, reject );
@@ -94,10 +97,36 @@ async function loadModels() {
 
 }
 
+function getPlayerVehicleId() {
+
+	const params = new URLSearchParams( window.location.search );
+	const requestedVehicle = params.get( 'vehicle' );
+
+	if ( ! requestedVehicle ) return GAME_ASSETS.playerVehicle;
+
+	const vehicleId = resolveVehicleAssetId( requestedVehicle );
+
+	if ( ! vehicleId ) {
+
+		console.warn( `Unknown vehicle "${ requestedVehicle }"; using ${ GAME_ASSETS.playerVehicle }.` );
+		return GAME_ASSETS.playerVehicle;
+
+	}
+
+	return vehicleId;
+
+}
+
 async function init() {
 
 	registerAll();
-	await loadModels();
+
+	const gameAssets = {
+		...GAME_ASSETS,
+		playerVehicle: getPlayerVehicleId(),
+	};
+
+	await loadModels( collectGameModelIds( gameAssets ) );
 
 	const mapParam = new URLSearchParams( window.location.search ).get( 'map' );
 	let customCells = null;
@@ -134,7 +163,7 @@ async function init() {
 	scene.fog.near = groundSize * 0.4;
 	scene.fog.far = groundSize * 0.8;
 
-	buildTrack( scene, models, customCells );
+	buildTrack( scene, models, customCells, gameAssets.npcVehicles );
 
 
 	const worldSettings = createWorldSettings();
@@ -179,7 +208,7 @@ async function init() {
 
 	}
 
-	const vehicleGroup = vehicle.init( models[ 'vehicle-truck-yellow' ] );
+	const vehicleGroup = vehicle.init( models[ gameAssets.playerVehicle ] );
 	scene.add( vehicleGroup );
 
 	dirLight.target = vehicleGroup;

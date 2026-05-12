@@ -37,11 +37,16 @@
 <body>
 	<a id="editor-link" href="editor.html">Create your own track</a>
 	<script>
-		const map = new URLSearchParams( location.search ).get( 'map' );
-		if ( map ) {
+		const params = new URLSearchParams( location.search );
+		const map = params.get( 'map' );
+		const vehicle = params.get( 'vehicle' );
+		if ( map || vehicle ) {
 			const link = document.getElementById( 'editor-link' );
-			link.href = 'editor.html?map=' + map;
-			link.textContent = 'Edit this track';
+			const editorParams = new URLSearchParams();
+			if ( map ) editorParams.set( 'map', map );
+			if ( vehicle ) editorParams.set( 'vehicle', vehicle );
+			link.href = 'editor.html?' + editorParams;
+			if ( map ) link.textContent = 'Edit this track';
 		}
 	</script>
 	<script type="module" src="js/main.js"></script>
